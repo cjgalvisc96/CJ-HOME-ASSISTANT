@@ -1,0 +1,26 @@
+# Template. `task init` copies it to zigbee2mqtt/data/configuration.yaml,
+# which Zigbee2MQTT then owns and rewrites (it will contain your network key,
+# so data/ is git-ignored).
+version: 4
+
+mqtt:
+  base_topic: zigbee2mqtt
+  server: mqtt://mosquitto:1883
+
+serial:
+  port: /dev/ttyACM0 # path inside the container, see docker-compose.yaml
+  adapter: ember # Sonoff Dongle Plus MG24 (EFR32MG24). Do NOT set rtscts: true
+
+frontend:
+  enabled: true
+  port: 8080
+
+# Publishes MQTT discovery messages so devices appear in Home Assistant by themselves.
+homeassistant:
+  enabled: true
+
+advanced:
+  # Replaced by random values on first start.
+  network_key: GENERATE
+  pan_id: GENERATE
+  ext_pan_id: GENERATE

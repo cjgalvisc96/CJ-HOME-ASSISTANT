@@ -1,0 +1,36 @@
+site_name: CJ Home Assistant Lab
+site_description: Home Assistant + Zigbee2MQTT + Mosquitto on Docker
+repo_url: https://github.com/cjgalvisc96/CJ-HOME-ASSISTANT
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - content.code.copy
+
+nav:
+  - Overview: index.md
+  - Setup: setup.md
+  - Tour: tour.md
+  - Commands: commands.md
+  - Troubleshooting: troubleshooting.md
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

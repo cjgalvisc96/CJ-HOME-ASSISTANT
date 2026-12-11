@@ -1,0 +1,94 @@
+version: "3"
+
+vars:
+  COMPOSE: "docker compose"
+  MKDOCS: "uvx --with mkdocs-material mkdocs"
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  init:
+    desc: Create .env and the Zigbee2MQTT config from their templates (never overwrites)
+    cmds:
+      - test -f .env || cp .env.example .env
+      - mkdir -p zigbee2mqtt/data homeassistant/config
+      - test -f zigbee2mqtt/data/configuration.yaml || cp zigbee2mqtt/configuration.example.yaml zigbee2mqtt/data/configuration.yaml
+
+  dongle:
+    desc: Show the Zigbee dongle path to put in .env as ZIGBEE_DONGLE
+    cmds:
+      - ls -l /dev/serial/by-id/ || echo "No serial device found - is the dongle plugged in? (see README, 'Dongle not detected')"
+
+  up:
+    desc: Start everything (needs the dongle plugged in) and follow the logs. Ctrl+C stops the logs, not the containers
+    deps: [init]
+    cmds:
+      - "{{.COMPOSE}} up -d"
+      - task: logs
+
+  up:core:
+    desc: Start only Home Assistant + Mosquitto (no dongle needed) and follow their logs
+    deps: [init]
+    cmds:
+      - "{{.COMPOSE}} up -d mosquitto homeassistant"
+      - "{{.COMPOSE}} logs -f --tail=100 mosquitto homeassistant"
+
+  down:
+    desc: Stop and remove the containers (data is kept)
+    cmds:
+      - "{{.COMPOSE}} down"
+
+  prune:
+    desc: Delete EVERYTHING (containers, HA config, Zigbee network, paired devices) to start from scratch. Keeps .env and images
+    prompt: This deletes your Home Assistant account/config and the Zigbee network (devices must be re-paired). Continue?
+    cmds:
+      - "{{.COMPOSE}} down --remove-orphans"
+      # HA writes its config as root, so empty the folder from inside a container (no sudo needed).
+      - "{{.COMPOSE}} run --rm --no-deps --entrypoint sh homeassistant -c 'find /config -mindepth 1 -delete'"
+      # -v also removes the mosquitto-data volume.
+      - "{{.COMPOSE}} down -v --remove-orphans"
+      - rm -rf homeassistant/config zigbee2mqtt/data
+      - echo "Clean. Run 'task up' to start from scratch."
+
+  ps:
+    desc: Show container status
+    cmds:
+      - "{{.COMPOSE}} ps"
+
+  logs:
+    desc: "Follow logs. All services, or one: task logs -- zigbee2mqtt"
+    cmds:
+      - "{{.COMPOSE}} logs -f --tail=100 {{.CLI_ARGS}}"
+
+  restart:
+    desc: "Restart all services, or one: task restart -- homeassistant"
+    cmds:
+      - "{{.COMPOSE}} restart {{.CLI_ARGS}}"
+
+  pull:
+    desc: Download newer images (then run `task up` to apply)
+    cmds:
+      - "{{.COMPOSE}} pull"
+
+  shell:
+    desc: Open a shell inside the Home Assistant container
+    cmds:
+      - "{{.COMPOSE}} exec homeassistant /bin/bash"
+
+  mqtt:watch:
+    desc: Print every MQTT message live (great for seeing what Zigbee2MQTT publishes)
+    cmds:
+      - "{{.COMPOSE}} exec mosquitto mosquitto_sub -v -t '#'"
+
+  docs:serve:
+    desc: Preview the documentation at http://localhost:8000 (needs uv)
+    cmds:
+      - "{{.MKDOCS}} serve"
+
+  docs:build:
+    desc: Build the documentation into site/ (needs uv)
+    cmds:
+      - "{{.MKDOCS}} build --strict"

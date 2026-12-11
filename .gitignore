@@ -1,0 +1,4 @@
+.env
+homeassistant/config/
+zigbee2mqtt/data/
+site/
