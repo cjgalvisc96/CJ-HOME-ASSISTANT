@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate config and docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compose file is valid
+        run: |
+          cp .env.example .env
+          docker compose config -q
+
+      - name: Private files stay git-ignored
+        run: |
+          for f in .env homeassistant/config/secrets.yaml zigbee2mqtt/data/configuration.yaml site/index.html; do
+            git check-ignore -q "$f" || { echo "::error::$f is not git-ignored"; exit 1; }
+          done
+
+      - name: Docs build without warnings
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet mkdocs-material
+          .venv/bin/mkdocs build --strict
+
+  smoke:
+    name: Start Home Assistant and Mosquitto
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Zigbee2MQTT is not started: it needs the USB dongle.
+      - name: Start the core services
+        run: |
+          cp .env.example .env
+          mkdir -p homeassistant/config
+          docker compose up -d mosquitto homeassistant
+
+      - name: MQTT broker passes a message
+        run: |
+          got=$(docker compose exec -T mosquitto sh -c \
+            'mosquitto_sub -t ci/test -C 1 -W 10 & sleep 2; mosquitto_pub -t ci/test -m ok; wait')
+          test "$got" = "ok"
+
+      - name: Home Assistant answers on port 8123
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8123/ || true)
+            case "$code" in 200|302) echo "up after ~$((i * 5))s"; exit 0 ;; esac
+            sleep 5
+          done
+          echo "::error::Home Assistant did not answer within 5 minutes (last code: $code)"
+          exit 1
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=200

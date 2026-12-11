@@ -1,5 +1,7 @@
 # CJ-HOME-ASSISTANT
 
+[![CI](https://github.com/cjgalvisc96/CJ-HOME-ASSISTANT/actions/workflows/ci.yaml/badge.svg)](https://github.com/cjgalvisc96/CJ-HOME-ASSISTANT/actions/workflows/ci.yaml)
+
 A home lab to learn Home Assistant with Docker: one Zigbee bulb, one USB dongle,
 three containers.
 
