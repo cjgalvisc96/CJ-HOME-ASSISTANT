@@ -60,6 +60,18 @@ docker compose exec homeassistant hass --script auth -c /config change_password 
 task restart -- homeassistant
 ```
 
+## The bulb does not join
+
+A bulb remembers the network it was paired to. After `task prune` the Zigbee network
+is new, so the bulb ignores it until it is factory-reset.
+
+1. Click **Permit join** in Zigbee2MQTT (it closes by itself after about 4 minutes).
+2. Keep the bulb close to the dongle and switch it off and on 5 times in a row.
+3. Wait for the color sequence followed by solid warm white. No sequence means the
+   reset did not register: repeat with a steadier rhythm.
+
+`task logs -- zigbee2mqtt` shows `Device '0x...' joined` when it works.
+
 ## A device pairs but shows as "unsupported"
 
 Zigbee2MQTT does not know that model yet. Update with `task pull`, then `task up`.

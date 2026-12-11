@@ -52,8 +52,9 @@ A **Zigbee2MQTT Bridge** device appears a few seconds later.
 ## 5. Pair the bulb
 
 1. In Zigbee2MQTT click **Permit join**.
-2. Factory-reset the bulb: switch it off and on 5 times, about a second each, until
-   it blinks. Check the bulb's leaflet if that does not trigger it.
+2. Factory-reset the bulb: with it powered, switch it off and on 5 times in a row.
+   It flashes warm white, cold white, red, green and blue, then stays solid warm
+   white. That is pairing mode, and it lasts 3 minutes.
 3. The bulb appears in Zigbee2MQTT. Rename it (for example `living_room_bulb`)
    before building automations on it.
 4. It shows up in Home Assistant under the MQTT integration as a light.
