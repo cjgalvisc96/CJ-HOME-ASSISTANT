@@ -3,9 +3,18 @@ version: "3"
 dotenv: [".env"]
 
 vars:
-  # Found automatically under /dev/serial/by-id/ (empty when no dongle is plugged in).
+  # The Zigbee dongle: ZIGBEE_DONGLE from .env if that path exists, otherwise the
+  # first device under /dev/serial/by-id/ whose name looks like a Zigbee adapter.
+  # Empty when none is plugged in. Other serial devices are never picked.
   DONGLE:
-    sh: ./scripts/find-dongle.sh
+    sh: |
+      if [ -n "${ZIGBEE_DONGLE:-}" ] && [ -e "$ZIGBEE_DONGLE" ]; then
+        echo "$ZIGBEE_DONGLE"
+      else
+        ls /dev/serial/by-id/ 2>/dev/null \
+          | grep -iE 'sonoff|zigbee|itead|silicon_labs|cp210|ch34|ch910|texas_instruments|cc25|cc26|conbee|nabu_casa|skyconnect' \
+          | head -n 1 | sed 's|^|/dev/serial/by-id/|'
+      fi
   COMPOSE: 'env ZIGBEE_DONGLE="{{.DONGLE}}" docker compose'
   HA_CONFIG: homeassistant/config
   MKDOCS: "uvx --with mkdocs-material mkdocs"
@@ -19,7 +28,17 @@ tasks:
   init:
     desc: Create .env, the Zigbee2MQTT config and the Home Assistant starter files (never overwrites)
     cmds:
-      - ./scripts/sync-env.sh
+      # Create .env, or add the settings a newer .env.example has. Your values are never changed.
+      - |
+        if [ ! -f .env ]; then
+          cp .env.example .env
+          echo "Created .env from .env.example."
+        else
+          grep -E '^[A-Z0-9_]+=' .env.example | while IFS= read -r line; do
+            key=${line%%=*}
+            grep -q "^$key=" .env || { printf '%s\n' "$line" >> .env; echo "Added $key to .env."; }
+          done
+        fi
       - mkdir -p zigbee2mqtt/data {{.HA_CONFIG}}
       - test -f zigbee2mqtt/data/configuration.yaml || cp zigbee2mqtt/configuration.example.yaml zigbee2mqtt/data/configuration.yaml
       # Files where Home Assistant saves what you create in its UI.
@@ -85,12 +104,22 @@ tasks:
     desc: Check that everything is set up and working (containers, broker, account, MQTT, Zigbee devices, YAML)
     silent: true
     cmds:
-      - ./scripts/verify.sh
+      - DONGLE="{{.DONGLE}}" ./scripts/verify.sh
 
   check:
     desc: Validate the Home Assistant YAML (Home Assistant must be running)
     cmds:
-      - ./scripts/check-config.sh
+      # check_config exits 0 even when it disables a broken automation, so its
+      # output is scanned for errors as well.
+      - |
+        output=$({{.COMPOSE}} exec -T homeassistant python -m homeassistant --script check_config -c /config 2>&1)
+        status=$?
+        printf '%s\n' "$output"
+        if [ "$status" -ne 0 ] || printf '%s\n' "$output" | grep -qE 'ERROR|Fatal error|Failed config|Incorrect config|Invalid config|\(partial\)'; then
+          echo "Home Assistant configuration has errors." >&2
+          exit 1
+        fi
+        echo "Home Assistant configuration is valid."
 
   apply:
     desc: Validate the YAML, then restart Home Assistant and Zigbee2MQTT to load it

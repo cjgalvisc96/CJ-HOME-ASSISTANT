@@ -1,5 +1,6 @@
 #!/bin/sh
-# Check that the whole lab is set up and working. Used by `task verify`.
+# Check that the whole lab is set up and working. Run it with `task verify`,
+# which passes the detected dongle in DONGLE.
 # Prints one line per check; exits 1 if any check fails. Warnings do not fail.
 set -u
 
@@ -19,7 +20,7 @@ section "Containers"
 for name in mosquitto homeassistant; do
   if running "$name"; then ok "$name is running"; else fail "$name is not running (run 'task up')"; fi
 done
-dongle=$(./scripts/find-dongle.sh)
+dongle=${DONGLE:-}
 if running zigbee2mqtt; then
   ok "zigbee2mqtt is running"
   z2m=1
@@ -65,7 +66,7 @@ print(' '.join(e['domain'] for e in json.load(open('/config/.storage/core.config
     *" bluetooth "*) warn "Bluetooth integration is enabled and will log errors: disable it in Settings > Devices & services" ;;
   esac
 
-  if ./scripts/check-config.sh >/dev/null 2>&1; then
+  if task check >/dev/null 2>&1; then
     ok "YAML configuration is valid"
   else
     fail "YAML configuration has errors (run 'task check' for details)"

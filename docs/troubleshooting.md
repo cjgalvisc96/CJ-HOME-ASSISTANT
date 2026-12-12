@@ -19,31 +19,22 @@ ZIGBEE_DONGLE=/dev/serial/by-id/usb-...
    (braille displays) may be grabbing it. Check with `sudo dmesg | grep -i brltty`;
    if it appears, `sudo apt remove brltty` and re-plug.
 
-## Zigbee2MQTT stops after re-plugging the dongle
+## Zigbee2MQTT stops or keeps restarting
 
-```bash
-task restart -- zigbee2mqtt
-```
+After re-plugging the dongle, run `task restart -- zigbee2mqtt`, or `task up` to
+recreate the container. Paired devices are kept.
 
-If that is not enough, `task up` recreates the container. Paired devices are kept.
+Otherwise read `task logs -- zigbee2mqtt`. Usual causes: the wrong device picked as
+dongle (check `task dongle`), or dongle firmware the `ember` adapter does not
+support, which the [Sonoff web flasher](https://dongle.sonoff.tech/sonoff-dongle-flasher/)
+can update.
 
-## Zigbee2MQTT keeps restarting
+## Bluetooth
 
-Read `task logs -- zigbee2mqtt`. Usual causes: the wrong device picked as dongle
-(check `task dongle`), or dongle firmware the `ember` adapter does not support. Firmware can be updated with
-the [Sonoff web flasher](https://dongle.sonoff.tech/sonoff-dongle-flasher/).
-
-## Home Assistant logs "Failed to force stop scanner"
-
-That is the Bluetooth integration failing to reach the PC's adapter. A fresh setup
-does not load it. An install made before that change still has it: Settings >
-Devices & services > Bluetooth > three-dot menu > **Disable**.
-
-## Using Bluetooth
-
-It is off on purpose. To turn it on, add `bluetooth:` to
-`homeassistant/config/configuration.yaml`, and this to the `homeassistant` service
-in `docker-compose.yaml`:
+Home Assistant does not load Bluetooth here, on purpose: without access to the PC's
+adapter it only logs "Failed to force stop scanner" errors. To use it, add
+`bluetooth:` to `homeassistant/config/configuration.yaml`, and this to the
+`homeassistant` service in `docker-compose.yaml`:
 
 ```yaml
     volumes:
@@ -78,12 +69,6 @@ It only does so on a brand-new setup, and only when `HA_USERNAME` and `HA_PASSWO
 are set in `.env`. Run `task onboard` to see what it reports. Creating the account
 in the browser at http://localhost:8123 always works.
 
-## `task pair` times out
-
-The bulb never entered pairing mode. It must show the color sequence and then stay
-solid warm white; if it does not, repeat the 5 power cycles with a steadier rhythm,
-closer to the dongle. A bulb that is already paired only reports "back online".
-
 ## Forgot the Home Assistant password
 
 List the users, set a new password, restart:
@@ -94,17 +79,17 @@ docker compose exec homeassistant hass --script auth -c /config change_password 
 task restart -- homeassistant
 ```
 
-## The bulb does not join
+## The bulb does not join, or `task pair` times out
 
-A bulb remembers the network it was paired to. After `task prune` the Zigbee network
-is new, so the bulb ignores it until it is factory-reset.
+The bulb never entered pairing mode. A bulb remembers the network it was paired to,
+so after `task prune` it ignores the new one until it is factory-reset.
 
-1. Run `task pair` (it keeps the network open for 4 minutes).
+1. Run `task pair`.
 2. Keep the bulb close to the dongle and switch it off and on 5 times in a row.
 3. Wait for the color sequence followed by solid warm white. No sequence means the
    reset did not register: repeat with a steadier rhythm.
 
-`task pair` reports the device when it has joined.
+A bulb that is already paired only reports "back online".
 
 ## A device pairs but shows as "unsupported"
 

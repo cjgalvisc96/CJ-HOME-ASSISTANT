@@ -42,16 +42,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Task
+        run: |
+          sh -c "$(curl -fsSL https://taskfile.dev/install.sh)" -- -d -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       # Zigbee2MQTT is not started: it needs the USB dongle.
       - name: Start the core services
         run: |
-          cp .env.example .env
-          # Same files `task init` creates (Task is not installed on the runner).
-          echo '[]' > homeassistant/config/automations.yaml
-          echo '[]' > homeassistant/config/scenes.yaml
-          echo '{}' > homeassistant/config/scripts.yaml
-          mkdir -p homeassistant/config/.storage
-          cp homeassistant/seed/core.config_entries.json homeassistant/config/.storage/core.config_entries
+          task init
           docker compose up -d mosquitto homeassistant
 
       - name: MQTT broker passes a message
@@ -80,17 +79,14 @@ jobs:
           HA_LATITUDE: "40.4"
           HA_LONGITUDE: "-3.7"
         run: |
-          docker compose exec -T \
-            -e HA_NAME -e HA_USERNAME -e HA_PASSWORD -e HA_LANGUAGE \
-            -e HA_COUNTRY -e HA_LATITUDE -e HA_LONGITUDE \
-            -w / homeassistant python - < scripts/onboard.py | tee onboard.log
+          task onboard | tee onboard.log
           grep -q "account 'ci' created" onboard.log
           if curl -s http://localhost:8123/api/onboarding | grep -q '"done":false'; then
             echo "::error::onboarding steps are still open"; exit 1
           fi
 
       - name: Home Assistant configuration is valid
-        run: ./scripts/check-config.sh
+        run: task check
 
       # Publishes a fake sensor the way Zigbee2MQTT announces devices. Home
       # Assistant only registers it if the seeded MQTT connection works.
@@ -110,7 +106,7 @@ jobs:
 
       # Zigbee2MQTT is not running here, which verify reports as a warning.
       - name: task verify passes
-        run: ./scripts/verify.sh
+        run: task verify
 
       - name: Bluetooth is not loaded
         run: |

@@ -44,19 +44,13 @@ about a dozen files.
 
 ## Daily workflow
 
-```bash
-# 1. edit the YAML
-task apply      # 2. validate, then restart Home Assistant and Zigbee2MQTT
-git commit      # 3. keep it
-```
-
-`task apply` stops before restarting if the Home Assistant configuration has errors.
-`task check` runs only the validation.
+Edit the YAML, run `task apply`, commit. `task apply` validates first and restarts
+nothing if the Home Assistant configuration has errors.
 
 ## Add a device
 
-1. Pair it with `task pair` (see [Setup](setup.md#3-pair-the-bulb-manual)).
-   Zigbee2MQTT adds it to `zigbee2mqtt/data/devices.yaml` under its address.
+1. Pair it with `task pair`. Zigbee2MQTT adds it to
+   `zigbee2mqtt/data/devices.yaml` under its address.
 2. Give it a room-first name, in the Zigbee2MQTT UI or by editing the file:
 
     ```yaml
@@ -68,16 +62,13 @@ git commit      # 3. keep it
    `living_room_bulb` is `light.living_room_bulb` in Home Assistant.
 4. `task apply`, then commit.
 
-You can also list a device in `devices.yaml` before pairing it: it gets its name the
-moment it joins.
+A device listed in `devices.yaml` before it is paired gets its name the moment it
+joins.
 
 Zigbee2MQTT rewrites `devices.yaml` and `groups.yaml` whenever something changes, for
-example a rename in its UI. Comments in those two files are lost, so keep notes here
-in the docs. After pairing or renaming, `git diff` shows the change to commit.
-
-**Public repository:** `devices.yaml` contains the Zigbee address of each device. It
-is a hardware identifier, not a secret, but it is visible to anyone who can read the
-repo.
+example a rename in its UI, and drops any comments in them. After pairing or
+renaming, `git diff` shows the change to commit. The file holds the Zigbee address
+of each device: a hardware identifier, not a secret, but public in this repo.
 
 ## Add a room
 
@@ -153,26 +144,3 @@ items under [What is not in YAML](#what-is-not-in-yaml).
   shows as offline.
 - Put the dongle on a short USB extension cable, away from USB 3 ports and the PC
   case, which interfere with Zigbee's radio band.
-
-## Migrating an existing install
-
-`task init` never overwrites `zigbee2mqtt/data/configuration.yaml`, so an install
-made before this structure needs two manual edits:
-
-1. In `zigbee2mqtt/data/configuration.yaml`, replace the `devices:` block with these
-   lines, and move the entries it held into `zigbee2mqtt/data/devices.yaml`:
-
-    ```yaml
-    devices: devices.yaml
-    groups: groups.yaml
-    availability:
-      enabled: true
-    ```
-
-2. Home Assistant created `homeassistant/config/` as root, which blocks git from
-   writing the tracked files there. Hand the folder back to your user once:
-
-    ```bash
-    docker compose run --rm --no-deps --entrypoint sh homeassistant \
-      -c "chown -R $(id -u):$(id -g) /config"
-    ```

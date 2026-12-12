@@ -35,8 +35,4 @@ restart Home Assistant without taking the Zigbee network down.
 
 ## Next
 
-- [Setup](setup.md): every step from scratch, automatic and manual.
-- [Configuration as code](declarative.md): rooms, devices and automations in YAML.
-- [Tour](tour.md): screenshots of what you should see.
-- [Commands](commands.md): the `task` shortcuts.
-- [Troubleshooting](troubleshooting.md): problems hit while building this.
+Start with [Setup](setup.md), then read [Configuration as code](declarative.md).
