@@ -1,6 +1,6 @@
 # Template. `task init` copies it to zigbee2mqtt/data/configuration.yaml,
 # which Zigbee2MQTT then owns and rewrites (it will contain your network key,
-# so data/ is git-ignored).
+# so it is git-ignored).
 version: 4
 
 mqtt:
@@ -17,6 +17,14 @@ frontend:
 
 # Publishes MQTT discovery messages so devices appear in Home Assistant by themselves.
 homeassistant:
+  enabled: true
+
+# Devices and groups live in their own files, which are tracked in git.
+devices: devices.yaml
+groups: groups.yaml
+
+# Marks devices offline in Home Assistant when they stop responding.
+availability:
   enabled: true
 
 advanced:

@@ -1,0 +1,10 @@
+# Logic that spans rooms.
+
+script:
+  house_all_off:
+    alias: House all off
+    icon: mdi:power
+    sequence:
+      - action: light.turn_off
+        target:
+          entity_id: all

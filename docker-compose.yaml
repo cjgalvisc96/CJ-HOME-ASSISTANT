@@ -3,6 +3,7 @@
 #   Zigbee bulb ~~radio~~> Sonoff dongle --USB--> zigbee2mqtt --MQTT--> mosquitto <--MQTT--> homeassistant
 #
 # Settings that change per machine live in .env (see .env.example).
+# Image versions are pinned: upgrade by editing the tag after reading the release notes.
 
 services:
   # MQTT broker: the message bus that Zigbee2MQTT and Home Assistant both talk to.
@@ -21,7 +22,7 @@ services:
   # Bridges the Zigbee network (via the USB dongle) to MQTT.
   zigbee2mqtt:
     container_name: zigbee2mqtt
-    image: ghcr.io/koenkk/zigbee2mqtt:latest
+    image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
     restart: unless-stopped
     depends_on:
       - mosquitto
@@ -41,7 +42,7 @@ services:
 
   homeassistant:
     container_name: homeassistant
-    image: ghcr.io/home-assistant/home-assistant:stable
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
     restart: unless-stopped
     stop_grace_period: 60s
     depends_on:

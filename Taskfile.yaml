@@ -1,7 +1,10 @@
 version: "3"
 
+dotenv: [".env"]
+
 vars:
   COMPOSE: "docker compose"
+  HA_CONFIG: homeassistant/config
   MKDOCS: "uvx --with mkdocs-material mkdocs"
 
 tasks:
@@ -11,11 +14,15 @@ tasks:
       - task --list
 
   init:
-    desc: Create .env and the Zigbee2MQTT config from their templates (never overwrites)
+    desc: Create .env, the Zigbee2MQTT config and the UI include files from their templates (never overwrites)
     cmds:
       - test -f .env || cp .env.example .env
-      - mkdir -p zigbee2mqtt/data homeassistant/config
+      - mkdir -p zigbee2mqtt/data {{.HA_CONFIG}}
       - test -f zigbee2mqtt/data/configuration.yaml || cp zigbee2mqtt/configuration.example.yaml zigbee2mqtt/data/configuration.yaml
+      # Files where Home Assistant saves what you create in its UI.
+      - test -f {{.HA_CONFIG}}/automations.yaml || echo '[]' > {{.HA_CONFIG}}/automations.yaml
+      - test -f {{.HA_CONFIG}}/scenes.yaml || echo '[]' > {{.HA_CONFIG}}/scenes.yaml
+      - test -f {{.HA_CONFIG}}/scripts.yaml || echo '{}' > {{.HA_CONFIG}}/scripts.yaml
 
   dongle:
     desc: Show the Zigbee dongle path to put in .env as ZIGBEE_DONGLE
@@ -41,16 +48,47 @@ tasks:
     cmds:
       - "{{.COMPOSE}} down"
 
+  check:
+    desc: Validate the Home Assistant YAML (Home Assistant must be running)
+    cmds:
+      - "{{.COMPOSE}} exec -T homeassistant python -m homeassistant --script check_config -c /config"
+
+  apply:
+    desc: Validate the YAML, then restart Home Assistant and Zigbee2MQTT to load it
+    cmds:
+      - task: check
+      - "{{.COMPOSE}} restart homeassistant zigbee2mqtt"
+
+  backup:
+    desc: Archive the Home Assistant config and Zigbee2MQTT data into BACKUP_DIR (set in .env)
+    vars:
+      DIR: '{{.BACKUP_DIR | default "./backups"}}'
+      NAME: 'home-lab-{{now | date "2006-01-02_150405"}}.tar.gz'
+    cmds:
+      - mkdir -p "{{.DIR}}"
+      # Home Assistant writes its files as root, so the archive is made inside a
+      # container. The recorder database is skipped: copying a live SQLite file
+      # can give a corrupt copy, and it only holds history.
+      - >-
+        {{.COMPOSE}} run --rm --no-deps --entrypoint sh
+        -v "$(realpath "{{.DIR}}")":/backup
+        -v "$(realpath zigbee2mqtt/data)":/zigbee2mqtt:ro
+        homeassistant -c
+        "tar -czf /backup/{{.NAME}} --exclude='home-assistant_v2.db*' --exclude='*.log*' -C / config zigbee2mqtt
+        && chown ${PUID:-1000}:${PGID:-1000} /backup/{{.NAME}}"
+      - ls -lh "{{.DIR}}/{{.NAME}}"
+
   prune:
-    desc: Delete EVERYTHING (containers, HA config, Zigbee network, paired devices) to start from scratch. Keeps .env and images
+    desc: Delete all runtime state (containers, HA account, Zigbee network, pairings) to start from scratch. Keeps .env, images and the tracked YAML
     prompt: This deletes your Home Assistant account/config and the Zigbee network (devices must be re-paired). Continue?
     cmds:
       - "{{.COMPOSE}} down --remove-orphans"
-      # HA writes its config as root, so empty the folder from inside a container (no sudo needed).
-      - "{{.COMPOSE}} run --rm --no-deps --entrypoint sh homeassistant -c 'find /config -mindepth 1 -delete'"
+      # HA writes its files as root, so delete them from inside a container (no sudo needed).
+      # Only git-ignored files go: the tracked YAML (packages, blueprints, devices) stays.
+      - "{{.COMPOSE}} run --rm --no-deps --entrypoint sh homeassistant -c 'cd /config && find . -mindepth 1 -maxdepth 1 ! -name configuration.yaml ! -name packages ! -name blueprints -exec rm -rf {} +'"
       # -v also removes the mosquitto-data volume.
       - "{{.COMPOSE}} down -v --remove-orphans"
-      - rm -rf homeassistant/config zigbee2mqtt/data
+      - git clean -fdX -- homeassistant/config zigbee2mqtt/data
       - echo "Clean. Run 'task up' to start from scratch."
 
   ps:

@@ -1,0 +1,48 @@
+blueprint:
+  name: Motion light
+  description: Turn a light on when motion starts and off after a wait with no motion.
+  domain: automation
+  input:
+    motion_entity:
+      name: Motion sensor
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+    light_target:
+      name: Light
+      selector:
+        target:
+          entity:
+            - domain: light
+    no_motion_wait:
+      name: Wait time
+      description: Seconds to keep the light on after the last motion.
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: seconds
+
+# A new motion event restarts the run, which restarts the wait.
+mode: restart
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input motion_entity
+    from: "off"
+    to: "on"
+
+actions:
+  - action: light.turn_on
+    target: !input light_target
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: !input motion_entity
+        from: "on"
+        to: "off"
+  - delay: !input no_motion_wait
+  - action: light.turn_off
+    target: !input light_target

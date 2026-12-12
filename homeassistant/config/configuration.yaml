@@ -1,0 +1,11 @@
+# Loads the default set of integrations. Do not remove.
+default_config:
+
+# One file per room in packages/ (subfolders allowed, file names must be unique).
+homeassistant:
+  packages: !include_dir_named packages
+
+# UI-created items are saved in these files (git-ignored, created by `task init`).
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
