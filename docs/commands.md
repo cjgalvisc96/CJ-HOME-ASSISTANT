@@ -5,6 +5,7 @@ Run `task` to list them.
 | Command                        | What it does                                              |
 | ------------------------------ | --------------------------------------------------------- |
 | `task up`                      | Start everything and follow the logs; finds the dongle    |
+| `task pair`                    | Open the Zigbee network and wait for a device to join     |
 | `task check`                   | Validate the Home Assistant YAML                          |
 | `task apply`                   | Validate, then restart Home Assistant and Zigbee2MQTT     |
 | `task backup`                  | Archive config and data into `BACKUP_DIR`                 |
@@ -30,10 +31,36 @@ running.
 | `homeassistant/config/`  | Home Assistant config, account and database     |
 | `zigbee2mqtt/data/`      | Zigbee2MQTT config, network key, paired devices |
 | `mosquitto-data` volume  | Broker persistence                              |
-| `.env`                   | Timezone, user id, backup folder                |
+| `.env`                   | Account, timezone, user id, backup folder       |
 
 Only the YAML you write is committed (see [Configuration as code](declarative.md)).
 The rest is runtime state and stays out of git.
+
+## Settings in `.env`
+
+Every machine-level setting is in `.env`; nothing needs editing in
+`docker-compose.yaml` or in Zigbee2MQTT's own configuration file. After changing a
+value, run `task up`.
+
+| Setting                                         | What it controls                                      |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| `HA_VERSION`, `Z2M_VERSION`, `MOSQUITTO_VERSION` | Image versions                                        |
+| `TZ`                                            | Time zone of the containers and of Home Assistant     |
+| `PUID`, `PGID`                                  | Owner of Zigbee2MQTT's files                          |
+| `BACKUP_DIR`                                    | Where `task backup` writes                            |
+| `ZIGBEE_ADAPTER`, `ZIGBEE_CHANNEL`              | Dongle type and radio channel                         |
+| `ZIGBEE_DONGLE`                                 | Optional: force a dongle path instead of auto-detect  |
+| `HA_NAME`, `HA_USERNAME`, `HA_PASSWORD`         | Account created on a brand-new setup                  |
+| `HA_LANGUAGE`, `HA_COUNTRY`, `HA_LATITUDE`, `HA_LONGITUDE` | Language and home location, set with the account |
+
+The account and location values are only used when the account is created. Later
+changes to them are made in the Home Assistant UI.
+
+When a newer version of this repo adds a setting, `task init` (run by `task up`)
+appends it to your `.env` with its default and leaves your values alone.
+
+Rooms, devices, scenes and automations are not in `.env`: they are YAML, see
+[Configuration as code](declarative.md).
 
 ## Backups
 

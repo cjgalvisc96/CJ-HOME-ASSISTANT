@@ -35,11 +35,15 @@ the [Sonoff web flasher](https://dongle.sonoff.tech/sonoff-dongle-flasher/).
 
 ## Home Assistant logs "Failed to force stop scanner"
 
-That is the Bluetooth integration, which Home Assistant sets up by itself when it
-sees the PC's adapter. Disable it: Settings > Devices & services > Bluetooth >
-three-dot menu > **Disable**. Deleting it does not help, it gets rediscovered.
+That is the Bluetooth integration failing to reach the PC's adapter. A fresh setup
+does not load it. An install made before that change still has it: Settings >
+Devices & services > Bluetooth > three-dot menu > **Disable**.
 
-To make Bluetooth work instead, add this to the `homeassistant` service:
+## Using Bluetooth
+
+It is off on purpose. To turn it on, add `bluetooth:` to
+`homeassistant/config/configuration.yaml`, and this to the `homeassistant` service
+in `docker-compose.yaml`:
 
 ```yaml
     volumes:
@@ -68,6 +72,18 @@ Zigbee2MQTT pings mains-powered devices and marks them offline when they do not
 answer. For a bulb that almost always means it is switched off at the wall or the
 lamp.
 
+## `task up` did not create the account
+
+It only does so on a brand-new setup, and only when `HA_USERNAME` and `HA_PASSWORD`
+are set in `.env`. Run `task onboard` to see what it reports. Creating the account
+in the browser at http://localhost:8123 always works.
+
+## `task pair` times out
+
+The bulb never entered pairing mode. It must show the color sequence and then stay
+solid warm white; if it does not, repeat the 5 power cycles with a steadier rhythm,
+closer to the dongle. A bulb that is already paired only reports "back online".
+
 ## Forgot the Home Assistant password
 
 List the users, set a new password, restart:
@@ -83,12 +99,12 @@ task restart -- homeassistant
 A bulb remembers the network it was paired to. After `task prune` the Zigbee network
 is new, so the bulb ignores it until it is factory-reset.
 
-1. Click **Permit join** in Zigbee2MQTT (it closes by itself after about 4 minutes).
+1. Run `task pair` (it keeps the network open for 4 minutes).
 2. Keep the bulb close to the dongle and switch it off and on 5 times in a row.
 3. Wait for the color sequence followed by solid warm white. No sequence means the
    reset did not register: repeat with a steadier rhythm.
 
-`task logs -- zigbee2mqtt` shows `Device '0x...' joined` when it works.
+`task pair` reports the device when it has joined.
 
 ## A device pairs but shows as "unsupported"
 

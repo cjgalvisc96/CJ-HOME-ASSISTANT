@@ -17,15 +17,21 @@ tasks:
       - task --list
 
   init:
-    desc: Create .env, the Zigbee2MQTT config and the UI include files from their templates (never overwrites)
+    desc: Create .env, the Zigbee2MQTT config and the Home Assistant starter files (never overwrites)
     cmds:
-      - test -f .env || cp .env.example .env
+      - ./scripts/sync-env.sh
       - mkdir -p zigbee2mqtt/data {{.HA_CONFIG}}
       - test -f zigbee2mqtt/data/configuration.yaml || cp zigbee2mqtt/configuration.example.yaml zigbee2mqtt/data/configuration.yaml
       # Files where Home Assistant saves what you create in its UI.
       - test -f {{.HA_CONFIG}}/automations.yaml || echo '[]' > {{.HA_CONFIG}}/automations.yaml
       - test -f {{.HA_CONFIG}}/scenes.yaml || echo '[]' > {{.HA_CONFIG}}/scenes.yaml
       - test -f {{.HA_CONFIG}}/scripts.yaml || echo '{}' > {{.HA_CONFIG}}/scripts.yaml
+      # A brand-new Home Assistant starts already connected to the MQTT broker.
+      - |
+        if [ ! -e {{.HA_CONFIG}}/.storage ]; then
+          mkdir -p {{.HA_CONFIG}}/.storage
+          cp homeassistant/seed/core.config_entries.json {{.HA_CONFIG}}/.storage/core.config_entries
+        fi
 
   dongle:
     desc: Show which Zigbee dongle `task up` will use
@@ -52,12 +58,28 @@ tasks:
           echo "Plug the dongle in and run 'task up' again to add Zigbee2MQTT."
           {{.COMPOSE}} up -d mosquitto homeassistant
         fi
+      - task: onboard
       - task: logs
 
   down:
     desc: Stop and remove the containers (data is kept)
     cmds:
       - "{{.COMPOSE}} down"
+
+  onboard:
+    desc: Create the Home Assistant account from HA_USERNAME / HA_PASSWORD in .env (only on a brand-new setup)
+    cmds:
+      # The script runs inside the container; -e passes the values without putting them on the command line.
+      - >-
+        {{.COMPOSE}} exec -T
+        -e HA_NAME -e HA_USERNAME -e HA_PASSWORD -e HA_LANGUAGE
+        -e HA_COUNTRY -e HA_LATITUDE -e HA_LONGITUDE
+        -w / homeassistant python - < scripts/onboard.py
+
+  pair:
+    desc: Open the Zigbee network and wait for a device to join (you put the device in pairing mode)
+    cmds:
+      - ./scripts/pair.sh
 
   check:
     desc: Validate the Home Assistant YAML (Home Assistant must be running)

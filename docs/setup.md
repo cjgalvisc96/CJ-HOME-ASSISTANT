@@ -1,21 +1,18 @@
 # Setup from scratch
 
-From an empty machine to a bulb you can control. One command does the automatic
-part; four short steps in the browser and at the lamp cannot be automated.
+From an empty machine to a bulb you can control, in four steps. The only things you
+do by hand are choosing a password and switching the bulb off and on.
 
-| #   | Step                                  | Who                       |
-| --- | ------------------------------------- | ------------------------- |
-| 0   | Install Docker and Task, clone        | You, once per machine     |
-| 1   | `task up`                             | Automatic                 |
-| 2   | Create the Home Assistant account     | You, in the browser       |
-| 3   | Disable Bluetooth, add MQTT           | You, in the browser       |
-| 4   | Pair the bulb                         | You, at the lamp          |
-| 5   | Put the bulb in its room group        | You, optional             |
-| 6   | Check that everything works           | Automatic                 |
+| #   | Step                                  | Who                    |
+| --- | ------------------------------------- | ---------------------- |
+| 1   | Put your password in `.env`           | You, once              |
+| 2   | `task up`                             | Automatic              |
+| 3   | `task pair`, then reset the bulb      | You, at the lamp       |
+| 4   | `task check`                          | Automatic              |
 
-After `task prune` you are back at step 1, and steps 2 to 5 have to be done again.
+After `task prune` you start again at step 2, and the bulb has to be paired again.
 
-## 0. Prerequisites (manual, once)
+## Before you start
 
 Install [Docker](https://docs.docker.com/engine/install/) and
 [Task](https://taskfile.dev/installation/), then:
@@ -25,7 +22,33 @@ git clone https://github.com/cjgalvisc96/CJ-HOME-ASSISTANT.git
 cd CJ-HOME-ASSISTANT
 ```
 
-## 1. Start everything (automatic)
+## 1. Put your password in `.env` (manual)
+
+```bash
+task init
+```
+
+This creates `.env` from the template. Open it and set the account Home Assistant
+should be created with:
+
+```bash
+HA_NAME=Home
+HA_USERNAME=admin
+HA_PASSWORD=choose-a-password
+
+# Optional: used for sunrise and sunset times.
+HA_COUNTRY=ES
+HA_LATITUDE=40.4
+HA_LONGITUDE=-3.7
+```
+
+`.env` is never committed. The password is read once, when the account is created;
+you can delete it from the file afterwards.
+
+Prefer the browser? Leave `HA_PASSWORD` empty and create the account yourself at
+http://localhost:8123 after step 2.
+
+## 2. Start everything (automatic)
 
 Plug the dongle in and run:
 
@@ -35,53 +58,36 @@ task up
 
 That one command:
 
-- creates `.env`, the Zigbee2MQTT configuration and the files Home Assistant saves
-  UI-made automations in (nothing is overwritten if it already exists);
+- creates the Zigbee2MQTT configuration and the files Home Assistant saves UI-made
+  automations in (nothing is overwritten if it already exists);
 - finds the dongle under `/dev/serial/by-id/`;
 - downloads the three images and starts Mosquitto, Zigbee2MQTT and Home Assistant;
 - lets Zigbee2MQTT create a new Zigbee network with a random key;
+- connects Home Assistant to the MQTT broker, with no dialog to fill in;
+- creates your Home Assistant account from `.env`, with time zone and location;
 - loads the rooms, scenes and automations declared in
   `homeassistant/config/packages/`.
 
 Wait for `Zigbee2MQTT started!` in the logs, then press Ctrl+C. The containers keep
-running.
+running. Log in at http://localhost:8123.
 
 Without a dongle, `task up` starts only Home Assistant and Mosquitto. Plug it in and
 run `task up` again to add Zigbee2MQTT.
 
-## 2. Create the Home Assistant account (manual)
+## 3. Pair the bulb (manual)
 
-Open http://localhost:8123 and follow the welcome screens: name, username, password,
-home location. Home Assistant has no supported way to script this.
+```bash
+task pair
+```
 
-## 3. Disable Bluetooth and add MQTT (manual)
+It opens the Zigbee network for 4 minutes and waits. Now put the bulb in pairing
+mode, close to the dongle: with it powered, switch it off and on 5 times in a row.
+It flashes warm white, cold white, red, green and blue, then stays solid warm white.
+A brand-new device is already in pairing mode the first time it is powered.
 
-Both are in Settings > Devices & services.
-
-**Disable Bluetooth.** Home Assistant sets up the PC's Bluetooth adapter by itself,
-but this lab gives it no Bluetooth access, so it only fills the logs with errors.
-Open **Bluetooth**, then the three-dot menu > **Disable**.
-
-**Add MQTT.** Click **Add integration**, choose **MQTT**, and enter:
-
-| Field    | Value       |
-| -------- | ----------- |
-| Broker   | `localhost` |
-| Port     | `1883`      |
-| User     | empty       |
-| Password | empty       |
-
-A **Zigbee2MQTT Bridge** device appears a few seconds later. The broker address
-cannot be set from YAML, which is why this step is manual.
-
-## 4. Pair the bulb (manual)
-
-1. Open http://localhost:8080 and click **Permit join**. It stays open about
-   4 minutes.
-2. Factory-reset the bulb, close to the dongle: with it powered, switch it off and
-   on 5 times in a row. It flashes warm white, cold white, red, green and blue, then
-   stays solid warm white. That is pairing mode, and it lasts 3 minutes.
-3. The bulb appears in Zigbee2MQTT within a few seconds.
+`task pair` reports the device as soon as it has joined, then closes the network.
+This is the one step no software can do: Zigbee requires someone at the device, so
+that nobody nearby can take it over by radio.
 
 What happens by itself after that:
 
@@ -92,21 +98,10 @@ What happens by itself after that:
 - The "Living room relax" scene and the sunset automation start working, because
   they refer to that entity.
 
-## 5. Put the bulb in its room group (manual, optional)
+Rooms with several lights also have a group; see
+[Add a room](declarative.md#add-a-room) for putting a device in one.
 
-Groups are declared in `zigbee2mqtt/data/groups.yaml`, but membership is stored on
-the bulb, so it has to be added once while it is powered. In the Zigbee2MQTT UI open
-**Groups** and add `living_room_bulb` to `living_room_lights`, or run:
-
-```bash
-docker compose exec mosquitto mosquitto_pub \
-  -t zigbee2mqtt/bridge/request/group/members/add \
-  -m '{"group":"living_room_lights","device":"living_room_bulb"}'
-```
-
-With one bulb a group changes nothing. It matters once a room has several lights.
-
-## 6. Check (automatic)
+## 4. Check (automatic)
 
 ```bash
 task ps       # three containers, all "Up"

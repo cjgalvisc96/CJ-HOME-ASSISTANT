@@ -22,21 +22,20 @@ Zigbee bulb ~~radio~~> Sonoff dongle --USB--> Zigbee2MQTT --MQTT--> Mosquitto <-
 ## Setup from scratch
 
 You need [Docker](https://docs.docker.com/engine/install/) and
-[Task](https://taskfile.dev/installation/). One command is automatic; the rest are
-short manual steps that Home Assistant and Zigbee do not let you script.
+[Task](https://taskfile.dev/installation/).
 
-| #   | Step                                                                           | Who       |
-| --- | ------------------------------------------------------------------------------ | --------- |
-| 1   | Plug the dongle in and run `task up`                                           | Automatic |
-| 2   | Create your account at http://localhost:8123                                   | Manual    |
-| 3   | Settings > Devices & services: disable **Bluetooth**, add **MQTT** (`localhost`, `1883`) | Manual    |
-| 4   | Pair the bulb: **Permit join** at http://localhost:8080, then switch it off and on 5 times | Manual    |
-| 5   | `task check`                                                                   | Automatic |
+| #   | Step                                                              | Who       |
+| --- | ----------------------------------------------------------------- | --------- |
+| 1   | `task init`, then set `HA_PASSWORD` in `.env`                     | Manual    |
+| 2   | Plug the dongle in and run `task up`                              | Automatic |
+| 3   | `task pair`, then switch the bulb off and on 5 times              | Manual    |
+| 4   | `task check`                                                      | Automatic |
 
-`task up` creates the config files, finds the dongle, starts the three containers
-and loads the rooms, scenes and automations declared in YAML. The paired bulb gets
-its name from `zigbee2mqtt/data/devices.yaml` and appears in Home Assistant by
-itself. Each step is explained in [Setup](docs/setup.md).
+`task up` finds the dongle, starts the three containers, creates your Home Assistant
+account from `.env`, connects it to the broker and loads the rooms, scenes and
+automations declared in YAML. The paired bulb gets its name from
+`zigbee2mqtt/data/devices.yaml` and appears in Home Assistant by itself. Each step
+is explained in [Setup](docs/setup.md).
 
 ## Documentation
 

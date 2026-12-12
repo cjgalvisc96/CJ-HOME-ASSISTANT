@@ -9,7 +9,7 @@ mqtt:
 
 serial:
   port: /dev/ttyACM0 # path inside the container, see docker-compose.yaml
-  adapter: ember # Sonoff Dongle Plus MG24 (EFR32MG24). Do NOT set rtscts: true
+  adapter: ember # overridden by ZIGBEE_ADAPTER in .env. Do NOT set rtscts: true
 
 frontend:
   enabled: true
@@ -28,6 +28,7 @@ availability:
   enabled: true
 
 advanced:
+  channel: 11 # overridden by ZIGBEE_CHANNEL in .env
   # Replaced by random values on first start.
   network_key: GENERATE
   pan_id: GENERATE

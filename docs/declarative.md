@@ -55,8 +55,8 @@ git commit      # 3. keep it
 
 ## Add a device
 
-1. Pair it (see [Setup](setup.md#4-pair-the-bulb-manual)). Zigbee2MQTT adds it to
-   `zigbee2mqtt/data/devices.yaml` under its address.
+1. Pair it with `task pair` (see [Setup](setup.md#3-pair-the-bulb-manual)).
+   Zigbee2MQTT adds it to `zigbee2mqtt/data/devices.yaml` under its address.
 2. Give it a room-first name, in the Zigbee2MQTT UI or by editing the file:
 
     ```yaml
@@ -120,28 +120,35 @@ automation:
         no_motion_wait: 120
 ```
 
-## What stays in the UI
+## What is not in YAML
 
-- Creating your account and adding the MQTT integration: one-time steps that Home
-  Assistant does not read from YAML.
-- Pairing devices.
+- **The account and the MQTT connection.** Home Assistant does not read them from
+  YAML, so `task up` sets them up on a brand-new install: the account through the
+  same API the welcome screens use, from the values in `.env`, and the broker
+  connection from `homeassistant/seed/`. Both rely on Home Assistant internals and
+  were written for the pinned version, so test a fresh setup after an upgrade.
+- **Bluetooth.** `configuration.yaml` lists the integrations of Home Assistant's
+  default bundle one by one, without `bluetooth`. After an upgrade, compare the list
+  with the bundle's current one (the command is in the file).
+- **Pairing.** A person has to put the device in pairing mode; `task pair` does the
+  rest.
 - Automations, scripts and scenes you build in the UI keep working. They are saved
   in `automations.yaml`, `scripts.yaml` and `scenes.yaml`, which are not tracked.
   Move one into a room file when you want it in git.
 
 ## Upgrades
 
-Image versions are pinned in `docker-compose.yaml`. To upgrade, read the release
-notes, edit the tag, then run `task backup` and `task up`.
+Image versions are pinned in `.env`. To upgrade, read the release notes, change the
+number, then run `task backup` and `task up`. Afterwards check the three
+items under [What is not in YAML](#what-is-not-in-yaml).
 
 ## Scaling to many devices
 
 - Pair mains-powered devices first. They are the routers that extend the mesh, and
   battery devices then join through them.
 - Pair each device in its final location, so it picks the right route from the start.
-- Choose the Zigbee channel before pairing anything. It is `advanced.channel` in
-  `zigbee2mqtt/data/configuration.yaml` (11, 15, 20 or 25); changing it later can
-  force some devices to be paired again.
+- Choose the Zigbee channel before pairing anything. It is `ZIGBEE_CHANNEL` in `.env`
+  (11, 15, 20 or 25); changing it later can force some devices to be paired again.
 - Keep smart bulbs powered. A bulb switched off at the wall is a missing router and
   shows as offline.
 - Put the dongle on a short USB extension cable, away from USB 3 ports and the PC

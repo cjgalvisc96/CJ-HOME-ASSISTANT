@@ -50,6 +50,8 @@ jobs:
           echo '[]' > homeassistant/config/automations.yaml
           echo '[]' > homeassistant/config/scenes.yaml
           echo '{}' > homeassistant/config/scripts.yaml
+          mkdir -p homeassistant/config/.storage
+          cp homeassistant/seed/core.config_entries.json homeassistant/config/.storage/core.config_entries
           docker compose up -d mosquitto homeassistant
 
       - name: MQTT broker passes a message
@@ -68,8 +70,49 @@ jobs:
           echo "::error::Home Assistant did not answer within 5 minutes (last code: $code)"
           exit 1
 
+      - name: Account is created from the values in .env
+        env:
+          HA_NAME: CI
+          HA_USERNAME: ci
+          HA_PASSWORD: ci-only-password
+          HA_LANGUAGE: en
+          HA_COUNTRY: ES
+          HA_LATITUDE: "40.4"
+          HA_LONGITUDE: "-3.7"
+        run: |
+          docker compose exec -T \
+            -e HA_NAME -e HA_USERNAME -e HA_PASSWORD -e HA_LANGUAGE \
+            -e HA_COUNTRY -e HA_LATITUDE -e HA_LONGITUDE \
+            -w / homeassistant python - < scripts/onboard.py | tee onboard.log
+          grep -q "account 'ci' created" onboard.log
+          if curl -s http://localhost:8123/api/onboarding | grep -q '"done":false'; then
+            echo "::error::onboarding steps are still open"; exit 1
+          fi
+
       - name: Home Assistant configuration is valid
         run: ./scripts/check-config.sh
+
+      # Publishes a fake sensor the way Zigbee2MQTT announces devices. Home
+      # Assistant only registers it if the seeded MQTT connection works.
+      - name: Home Assistant is connected to the broker
+        run: |
+          docker compose exec -T mosquitto mosquitto_pub -r \
+            -t homeassistant/sensor/ci_probe/config \
+            -m '{"name":"CI probe","unique_id":"ci_probe","state_topic":"ci/probe"}'
+          for i in $(seq 1 24); do
+            if docker compose exec -T homeassistant grep -q ci_probe /config/.storage/core.entity_registry 2>/dev/null; then
+              echo "sensor registered after ~$((i * 5))s"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Home Assistant did not pick up a device announced over MQTT"
+          exit 1
+
+      - name: Bluetooth is not loaded
+        run: |
+          if docker compose logs homeassistant | grep -qi bluetooth; then
+            echo "::error::Home Assistant loaded Bluetooth"; exit 1
+          fi
 
       - name: Show logs on failure
         if: failure()
