@@ -42,16 +42,18 @@ Every machine-level setting is in `.env`; nothing needs editing in
 `docker-compose.yaml` or in Zigbee2MQTT's own configuration file. After changing a
 value, run `task up`.
 
-| Setting                                         | What it controls                                      |
-| ----------------------------------------------- | ----------------------------------------------------- |
-| `HA_VERSION`, `Z2M_VERSION`, `MOSQUITTO_VERSION` | Image versions                                        |
-| `TZ`                                            | Time zone of the containers and of Home Assistant     |
-| `PUID`, `PGID`                                  | Owner of Zigbee2MQTT's files                          |
-| `BACKUP_DIR`                                    | Where `task backup` writes                            |
-| `ZIGBEE_ADAPTER`, `ZIGBEE_CHANNEL`              | Dongle type and radio channel                         |
-| `ZIGBEE_DONGLE`                                 | Optional: force a dongle path instead of auto-detect  |
-| `HA_NAME`, `HA_USERNAME`, `HA_PASSWORD`         | Account created on a brand-new setup                  |
-| `HA_LANGUAGE`, `HA_COUNTRY`, `HA_LATITUDE`, `HA_LONGITUDE` | Language and home location, set with the account |
+| Group          | Setting                                         | What it controls                                     |
+| -------------- | ----------------------------------------------- | ---------------------------------------------------- |
+| General        | `TZ`                                            | Time zone of the containers and of Home Assistant    |
+| General        | `PUID`, `PGID`                                  | Owner of Zigbee2MQTT's files                         |
+| General        | `BACKUP_DIR`                                    | Where `task backup` writes                           |
+| Home Assistant | `HA_VERSION`                                    | Image version                                        |
+| Home Assistant | `HA_NAME`, `HA_USERNAME`, `HA_PASSWORD`         | Account created on a brand-new setup                 |
+| Home Assistant | `HA_LANGUAGE`, `HA_COUNTRY`, `HA_LATITUDE`, `HA_LONGITUDE` | Language and home location, set with the account |
+| Zigbee2MQTT    | `Z2M_VERSION`                                   | Image version                                        |
+| Zigbee2MQTT    | `ZIGBEE_ADAPTER`, `ZIGBEE_CHANNEL`              | Dongle type and radio channel                        |
+| Zigbee2MQTT    | `ZIGBEE_DONGLE`                                 | Optional: force a dongle path instead of auto-detect |
+| Mosquitto      | `MOSQUITTO_VERSION`                             | Image version                                        |
 
 The account and location values are only used when the account is created. Later
 changes to them are made in the Home Assistant UI.
