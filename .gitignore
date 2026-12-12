@@ -6,6 +6,7 @@ backups/
 homeassistant/config/*
 !homeassistant/config/configuration.yaml
 !homeassistant/config/packages/
+!homeassistant/config/dashboards/
 !homeassistant/config/blueprints/
 homeassistant/config/blueprints/*
 !homeassistant/config/blueprints/automation/

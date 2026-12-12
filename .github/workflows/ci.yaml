@@ -81,6 +81,10 @@ jobs:
         run: |
           task onboard | tee onboard.log
           grep -q "account 'ci' created" onboard.log
+          if grep -q "Could not apply" onboard.log; then
+            echo "::error::location or default dashboard was not applied"; exit 1
+          fi
+          docker compose exec -T homeassistant grep -q '"default_panel": *"home-lab"' /config/.storage/frontend.system_data
           if curl -s http://localhost:8123/api/onboarding | grep -q '"done":false'; then
             echo "::error::onboarding steps are still open"; exit 1
           fi

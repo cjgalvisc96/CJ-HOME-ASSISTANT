@@ -1,6 +1,14 @@
 # Logic that spans rooms.
 
 script:
+  house_all_on:
+    alias: House all on
+    icon: mdi:lightbulb-group
+    sequence:
+      - action: light.turn_on
+        target:
+          entity_id: all
+
   house_all_off:
     alias: House all off
     icon: mdi:power

@@ -18,6 +18,8 @@ homeassistant/config/
   packages/                    # tracked: one file per room
     living_room.yaml
     house.yaml                 # logic that spans rooms
+  dashboards/                  # tracked: dashboards
+    lab.yaml
   blueprints/automation/cj/    # tracked: reusable logic
     motion_light.yaml
   automations.yaml             # ignored: created in the UI
@@ -92,6 +94,19 @@ of each device: a hardware identifier, not a secret, but public in this repo.
 Group members are stored on the devices themselves, not in the YAML, and a device
 must be powered to be added. A group switches all its lights in one Zigbee command,
 so they change together.
+
+## Dashboards
+
+`dashboards/lab.yaml` is the "Lab" dashboard in the sidebar
+(http://localhost:8123/home-lab), with one section per room. Add a card for a new
+device under its room, then reload the page; card changes need no restart. A new
+dashboard is a new file plus an entry under `lovelace:` in `configuration.yaml`, and
+that does need `task apply`.
+
+A YAML dashboard cannot be edited from the UI. On a brand-new setup `task up` makes
+it the one Home Assistant opens first; to change that later, use Settings >
+Dashboards > **Set as default**. Dashboards you create in the UI keep working and
+are not tracked.
 
 ## Blueprints
 

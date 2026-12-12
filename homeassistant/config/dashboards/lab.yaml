@@ -1,0 +1,73 @@
+# The "Lab" dashboard. One section per room, like the packages.
+# Edit, then reload the page in the browser (no restart needed for card changes).
+title: Lab
+views:
+  - title: Home
+    path: home
+    icon: mdi:home
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Living room
+            icon: mdi:sofa
+          - type: tile
+            entity: light.living_room_bulb
+            name: Bulb
+            features:
+              - type: light-brightness
+              - type: light-color-temp
+          - type: tile
+            entity: scene.living_room_relax
+            name: Relax
+            icon: mdi:weather-sunset
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.living_room_relax
+          - type: tile
+            entity: automation.living_room_relax_at_sunset
+            name: Relax at sunset
+            tap_action:
+              action: toggle
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: House
+            icon: mdi:home-outline
+          - type: tile
+            entity: script.house_all_on
+            name: All on
+            icon: mdi:lightbulb-group
+            tap_action:
+              action: perform-action
+              perform_action: script.house_all_on
+          - type: tile
+            entity: script.house_all_off
+            name: All off
+            icon: mdi:power
+            tap_action:
+              action: perform-action
+              perform_action: script.house_all_off
+          - type: tile
+            entity: sensor.sun_next_setting
+            name: Next sunset
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Zigbee
+            icon: mdi:zigbee
+          - type: tile
+            entity: binary_sensor.zigbee2mqtt_bridge_connection_state
+            name: Zigbee2MQTT
+          - type: tile
+            entity: switch.zigbee2mqtt_bridge_permit_join
+            name: Permit join
+          - type: tile
+            entity: update.living_room_bulb
+            name: Bulb firmware

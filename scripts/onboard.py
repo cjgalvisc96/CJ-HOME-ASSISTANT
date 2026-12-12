@@ -16,6 +16,8 @@ import aiohttp
 
 URL = "http://localhost:8123"
 CLIENT_ID = URL + "/"
+# The dashboard declared under lovelace: in configuration.yaml.
+DEFAULT_DASHBOARD = "home-lab"
 
 
 def env(name: str) -> str:
@@ -37,23 +39,31 @@ async def wait_for_status(session: aiohttp.ClientSession) -> list | None:
     sys.exit("Home Assistant did not answer on port 8123.")
 
 
-async def update_core_config(session: aiohttp.ClientSession, token: str) -> None:
-    """Set time zone, country and home location, like the welcome screens do."""
+async def apply_settings(session: aiohttp.ClientSession, token: str) -> None:
+    """Set time zone, country and home location, like the welcome screens do,
+    and open the YAML dashboard by default instead of the generated one."""
     config = {"time_zone": env("TZ"), "country": env("HA_COUNTRY"), "language": env("HA_LANGUAGE")}
     if env("HA_LATITUDE") and env("HA_LONGITUDE"):
         config["latitude"] = float(env("HA_LATITUDE"))
         config["longitude"] = float(env("HA_LONGITUDE"))
     config = {key: value for key, value in config.items() if value != ""}
-    if not config:
-        return
+    commands = {
+        "the location settings": {"type": "config/core/update", **config},
+        "the default dashboard": {
+            "type": "frontend/set_system_data",
+            "key": "core",
+            "value": {"default_panel": DEFAULT_DASHBOARD},
+        },
+    }
     async with session.ws_connect(f"{URL}/api/websocket") as ws:
         await ws.receive_json()
         await ws.send_json({"type": "auth", "access_token": token})
         await ws.receive_json()
-        await ws.send_json({"id": 1, "type": "config/core/update", **config})
-        result = await ws.receive_json()
-        if not result.get("success"):
-            print(f"Could not apply the location settings: {result.get('error')}")
+        for number, (what, command) in enumerate(commands.items(), start=1):
+            await ws.send_json({"id": number, **command})
+            result = await ws.receive_json()
+            if not result.get("success"):
+                print(f"Could not apply {what}: {result.get('error')}")
 
 
 async def main() -> None:
@@ -88,7 +98,7 @@ async def main() -> None:
             token = (await resp.json())["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
-        await update_core_config(session, token)
+        await apply_settings(session, token)
 
         finish = {
             "core_config": None,

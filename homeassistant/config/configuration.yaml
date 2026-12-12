@@ -29,6 +29,16 @@ zeroconf:
 homeassistant:
   packages: !include_dir_named packages
 
+# Dashboards declared in YAML. The key is the URL: http://localhost:8123/home-lab
+lovelace:
+  dashboards:
+    home-lab:
+      mode: yaml
+      title: Lab
+      icon: mdi:flask
+      show_in_sidebar: true
+      filename: dashboards/lab.yaml
+
 # UI-created items are saved in these files (git-ignored, created by `task init`).
 automation: !include automations.yaml
 script: !include scripts.yaml
