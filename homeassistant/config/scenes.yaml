@@ -1,0 +1,36 @@
+# Light moods for the living room bulb. Also editable in Settings > Automations & scenes > Scenes.
+- id: living_room_bright
+  name: Living room bright
+  icon: mdi:white-balance-sunny
+  entities:
+    light.living_room_bulb:
+      state: "on"
+      brightness: 255
+      color_temp_kelvin: 4500
+
+- id: living_room_reading
+  name: Living room reading
+  icon: mdi:book-open-variant
+  entities:
+    light.living_room_bulb:
+      state: "on"
+      brightness: 200
+      color_temp_kelvin: 3500
+
+- id: living_room_movie
+  name: Living room movie
+  icon: mdi:movie-open
+  entities:
+    light.living_room_bulb:
+      state: "on"
+      brightness: 40
+      color_temp_kelvin: 2200
+
+- id: living_room_night_light
+  name: Living room night light
+  icon: mdi:weather-night
+  entities:
+    light.living_room_bulb:
+      state: "on"
+      brightness: 8
+      rgb_color: [255, 60, 0]

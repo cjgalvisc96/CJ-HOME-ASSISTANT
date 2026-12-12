@@ -5,6 +5,9 @@ backups/
 # Home Assistant: everything is runtime state except the files listed here.
 homeassistant/config/*
 !homeassistant/config/configuration.yaml
+!homeassistant/config/automations.yaml
+!homeassistant/config/scripts.yaml
+!homeassistant/config/scenes.yaml
 !homeassistant/config/packages/
 !homeassistant/config/dashboards/
 !homeassistant/config/blueprints/

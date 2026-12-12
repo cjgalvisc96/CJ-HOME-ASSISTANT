@@ -22,9 +22,9 @@ homeassistant/config/
     lab.yaml
   blueprints/automation/cj/    # tracked: reusable logic
     motion_light.yaml
-  automations.yaml             # ignored: created in the UI
-  scripts.yaml                 # ignored: created in the UI
-  scenes.yaml                  # ignored: created in the UI
+  automations.yaml             # tracked: the bulb's daily routine, editable in the UI
+  scripts.yaml                 # tracked: wake up, good night, blink
+  scenes.yaml                  # tracked: light moods
   (everything else)            # ignored: runtime files, .storage, secrets
 ```
 
@@ -138,9 +138,9 @@ automation:
   with the bundle's current one (the command is in the file).
 - **Pairing.** A person has to put the device in pairing mode; `task pair` does the
   rest.
-- Automations, scripts and scenes you build in the UI keep working. They are saved
-  in `automations.yaml`, `scripts.yaml` and `scenes.yaml`, which are not tracked.
-  Move one into a room file when you want it in git.
+- Automations, scripts and scenes you build or edit in the UI are saved in
+  `automations.yaml`, `scripts.yaml` and `scenes.yaml`. These are tracked: after a
+  change in the UI, `git diff` shows it, and the UI drops the comments in the file.
 
 ## Upgrades
 

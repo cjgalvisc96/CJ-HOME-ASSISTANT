@@ -1,0 +1,85 @@
+# A day with the bulb. Also editable in Settings > Automations & scenes.
+- id: wake_up_on_weekdays
+  alias: Wake up on weekdays
+  description: Sunrise simulation at 07:00, Monday to Friday.
+  triggers:
+    - trigger: time
+      at: "07:00:00"
+  conditions:
+    - condition: time
+      weekday: [mon, tue, wed, thu, fri]
+  actions:
+    - action: script.wake_up
+
+- id: lights_off_when_it_is_daylight
+  alias: Lights off when it is daylight
+  description: Nobody needs the bulb one hour after sunrise.
+  triggers:
+    - trigger: sun
+      event: sunrise
+      offset: "01:00:00"
+  actions:
+    - action: light.turn_off
+      target:
+        entity_id: light.living_room_bulb
+
+- id: wind_down_in_the_evening
+  alias: Wind down in the evening
+  description: At 22:30 a bulb that is on goes dim and warm, slowly.
+  triggers:
+    - trigger: time
+      at: "22:30:00"
+  conditions:
+    - condition: state
+      entity_id: light.living_room_bulb
+      state: "on"
+  actions:
+    - action: scene.turn_on
+      target:
+        entity_id: scene.living_room_movie
+      data:
+        transition: 60
+
+- id: good_night_at_midnight
+  alias: Good night at midnight
+  description: Whatever is still on goes to night light and then off.
+  triggers:
+    - trigger: time
+      at: "00:00:00"
+  conditions:
+    - condition: state
+      entity_id: light.living_room_bulb
+      state: "on"
+  actions:
+    - action: script.good_night
+
+- id: right_light_after_wall_switch
+  alias: Right light after the wall switch
+  description: >-
+    When the bulb gets power back from the wall switch it comes on with the light
+    that fits the hour, instead of whatever it had before.
+  triggers:
+    - trigger: state
+      entity_id: light.living_room_bulb
+      from: unavailable
+  actions:
+    - choose:
+        - conditions:
+            - condition: time
+              after: "23:00:00"
+              before: "06:00:00"
+          sequence:
+            - action: scene.turn_on
+              target:
+                entity_id: scene.living_room_night_light
+        - conditions:
+            - condition: sun
+              after: sunset
+          sequence:
+            - action: scene.turn_on
+              target:
+                entity_id: scene.living_room_relax
+      default:
+        - action: scene.turn_on
+          target:
+            entity_id: scene.living_room_bright

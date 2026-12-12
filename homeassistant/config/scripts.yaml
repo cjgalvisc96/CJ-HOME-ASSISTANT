@@ -1,0 +1,50 @@
+# Sequences you can run from a dashboard, an automation or a voice command.
+wake_up:
+  alias: Wake up
+  description: Sunrise simulation. Starts dim and warm, then brightens over 15 minutes.
+  icon: mdi:weather-sunset-up
+  mode: restart
+  sequence:
+    - action: light.turn_on
+      target:
+        entity_id: light.living_room_bulb
+      data:
+        brightness: 3
+        color_temp_kelvin: 2200
+    - delay: "00:00:05"
+    - action: light.turn_on
+      target:
+        entity_id: light.living_room_bulb
+      data:
+        brightness: 255
+        color_temp_kelvin: 4500
+        transition: 900
+
+good_night:
+  alias: Good night
+  description: Dims to a red night light, then switches off after 5 minutes.
+  icon: mdi:bed
+  mode: restart
+  sequence:
+    - action: scene.turn_on
+      target:
+        entity_id: scene.living_room_night_light
+      data:
+        transition: 5
+    - delay: "00:05:00"
+    - action: light.turn_off
+      target:
+        entity_id: light.living_room_bulb
+      data:
+        transition: 10
+
+blink_bulb:
+  alias: Blink the bulb
+  description: Visual alert, for example for a doorbell or a finished timer.
+  icon: mdi:alarm-light
+  sequence:
+    - action: light.turn_on
+      target:
+        entity_id: light.living_room_bulb
+      data:
+        flash: short
