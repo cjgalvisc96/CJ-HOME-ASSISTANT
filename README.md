@@ -19,21 +19,28 @@ Zigbee bulb ~~radio~~> Sonoff dongle --USB--> Zigbee2MQTT --MQTT--> Mosquitto <-
 
 **Hardware:** Sonoff Dongle Plus MG24 and a Third Reality Smart Color Bulb ZL4.
 
-## Quick start
+## Setup from scratch
 
-You need Docker and [Task](https://taskfile.dev).
+You need [Docker](https://docs.docker.com/engine/install/) and
+[Task](https://taskfile.dev/installation/). One command is automatic; the rest are
+short manual steps that Home Assistant and Zigbee do not let you script.
 
-```bash
-task up       # plug the dongle in first: it is found automatically
-```
+| #   | Step                                                                           | Who       |
+| --- | ------------------------------------------------------------------------------ | --------- |
+| 1   | Plug the dongle in and run `task up`                                           | Automatic |
+| 2   | Create your account at http://localhost:8123                                   | Manual    |
+| 3   | Settings > Devices & services: disable **Bluetooth**, add **MQTT** (`localhost`, `1883`) | Manual    |
+| 4   | Pair the bulb: **Permit join** at http://localhost:8080, then switch it off and on 5 times | Manual    |
+| 5   | `task check`                                                                   | Automatic |
 
-Then create your account at http://localhost:8123, add the **MQTT** integration
-(broker `localhost`, port `1883`) and pair the bulb from http://localhost:8080.
-The full walkthrough is in [Setup](docs/setup.md).
+`task up` creates the config files, finds the dongle, starts the three containers
+and loads the rooms, scenes and automations declared in YAML. The paired bulb gets
+its name from `zigbee2mqtt/data/devices.yaml` and appears in Home Assistant by
+itself. Each step is explained in [Setup](docs/setup.md).
 
 ## Documentation
 
-- [Setup](docs/setup.md): from zero to a bulb you can control
+- [Setup](docs/setup.md): every step from scratch, automatic and manual
 - [Configuration as code](docs/declarative.md): rooms, devices and automations in YAML
 - [Tour](docs/tour.md): screenshots of the running lab
 - [Commands](docs/commands.md): every `task` shortcut and where the data lives

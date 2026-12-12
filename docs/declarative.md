@@ -55,7 +55,7 @@ git commit      # 3. keep it
 
 ## Add a device
 
-1. Pair it (see [Setup](setup.md#3-pair-the-bulb)). Zigbee2MQTT adds it to
+1. Pair it (see [Setup](setup.md#4-pair-the-bulb-manual)). Zigbee2MQTT adds it to
    `zigbee2mqtt/data/devices.yaml` under its address.
 2. Give it a room-first name, in the Zigbee2MQTT UI or by editing the file:
 
