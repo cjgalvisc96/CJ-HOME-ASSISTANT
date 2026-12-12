@@ -6,6 +6,7 @@ Run `task` to list them.
 | ------------------------------ | --------------------------------------------------------- |
 | `task up`                      | Start everything and follow the logs; finds the dongle    |
 | `task pair`                    | Open the Zigbee network and wait for a device to join     |
+| `task verify`                  | Check that everything is set up and working               |
 | `task check`                   | Validate the Home Assistant YAML                          |
 | `task apply`                   | Validate, then restart Home Assistant and Zigbee2MQTT     |
 | `task backup`                  | Archive config and data into `BACKUP_DIR`                 |

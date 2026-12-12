@@ -8,7 +8,7 @@ do by hand are choosing a password and switching the bulb off and on.
 | 1   | Put your password in `.env`           | You, once              |
 | 2   | `task up`                             | Automatic              |
 | 3   | `task pair`, then reset the bulb      | You, at the lamp       |
-| 4   | `task check`                          | Automatic              |
+| 4   | `task verify`                         | Automatic              |
 
 After `task prune` you start again at step 2, and the bulb has to be paired again.
 
@@ -101,12 +101,26 @@ What happens by itself after that:
 Rooms with several lights also have a group; see
 [Add a room](declarative.md#add-a-room) for putting a device in one.
 
-## 4. Check (automatic)
+## 4. Verify (automatic)
 
 ```bash
-task ps       # three containers, all "Up"
-task check    # the Home Assistant YAML is valid
+task verify
 ```
+
+It checks the containers, the broker, your account, the MQTT connection, the YAML,
+the dongle and every paired device, and prints one line per check:
+
+```
+Zigbee
+  ok    Zigbee2MQTT is connected to the dongle and the broker
+  ok    living_room_bulb is paired and online
+  ok    Home Assistant sees Zigbee2MQTT
+
+Result: everything works.
+```
+
+A `FAIL` line says what to do about it. A `WARN` is worth a look but not broken, for
+example a bulb that is switched off.
 
 Then toggle the bulb from Home Assistant. In Settings > Automations & scenes you
 should see "Living room relax at sunset" and the "Living room relax" scene.

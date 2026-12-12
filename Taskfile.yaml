@@ -81,6 +81,12 @@ tasks:
     cmds:
       - ./scripts/pair.sh
 
+  verify:
+    desc: Check that everything is set up and working (containers, broker, account, MQTT, Zigbee devices, YAML)
+    silent: true
+    cmds:
+      - ./scripts/verify.sh
+
   check:
     desc: Validate the Home Assistant YAML (Home Assistant must be running)
     cmds:

@@ -108,6 +108,10 @@ jobs:
           echo "::error::Home Assistant did not pick up a device announced over MQTT"
           exit 1
 
+      # Zigbee2MQTT is not running here, which verify reports as a warning.
+      - name: task verify passes
+        run: ./scripts/verify.sh
+
       - name: Bluetooth is not loaded
         run: |
           if docker compose logs homeassistant | grep -qi bluetooth; then

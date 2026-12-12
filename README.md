@@ -29,7 +29,7 @@ You need [Docker](https://docs.docker.com/engine/install/) and
 | 1   | `task init`, then set `HA_PASSWORD` in `.env`                     | Manual    |
 | 2   | Plug the dongle in and run `task up`                              | Automatic |
 | 3   | `task pair`, then switch the bulb off and on 5 times              | Manual    |
-| 4   | `task check`                                                      | Automatic |
+| 4   | `task verify`                                                     | Automatic |
 
 `task up` finds the dongle, starts the three containers, creates your Home Assistant
 account from `.env`, connects it to the broker and loads the rooms, scenes and
