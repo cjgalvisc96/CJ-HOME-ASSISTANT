@@ -3,7 +3,10 @@ version: "3"
 dotenv: [".env"]
 
 vars:
-  COMPOSE: "docker compose"
+  # Found automatically under /dev/serial/by-id/ (empty when no dongle is plugged in).
+  DONGLE:
+    sh: ./scripts/find-dongle.sh
+  COMPOSE: 'env ZIGBEE_DONGLE="{{.DONGLE}}" docker compose'
   HA_CONFIG: homeassistant/config
   MKDOCS: "uvx --with mkdocs-material mkdocs"
 
@@ -25,23 +28,31 @@ tasks:
       - test -f {{.HA_CONFIG}}/scripts.yaml || echo '{}' > {{.HA_CONFIG}}/scripts.yaml
 
   dongle:
-    desc: Show the Zigbee dongle path to put in .env as ZIGBEE_DONGLE
+    desc: Show which Zigbee dongle `task up` will use
+    silent: true
     cmds:
-      - ls -l /dev/serial/by-id/ || echo "No serial device found - is the dongle plugged in? (see README, 'Dongle not detected')"
+      - |
+        if [ -n "{{.DONGLE}}" ]; then
+          echo "Zigbee dongle: {{.DONGLE}}"
+        else
+          echo "No Zigbee dongle found."
+          ls -l /dev/serial/by-id/ 2>/dev/null || echo "No serial devices at all: is it plugged in? See docs/troubleshooting.md."
+        fi
 
   up:
-    desc: Start everything (needs the dongle plugged in) and follow the logs. Ctrl+C stops the logs, not the containers
+    desc: Start everything and follow the logs (Ctrl+C stops the logs, not the containers). Finds the dongle by itself; without one, Zigbee2MQTT is skipped
     deps: [init]
     cmds:
-      - "{{.COMPOSE}} up -d"
+      - |
+        if [ -n "{{.DONGLE}}" ]; then
+          echo "Zigbee dongle: {{.DONGLE}}"
+          {{.COMPOSE}} up -d
+        else
+          echo "No Zigbee dongle found: starting Home Assistant and Mosquitto only."
+          echo "Plug the dongle in and run 'task up' again to add Zigbee2MQTT."
+          {{.COMPOSE}} up -d mosquitto homeassistant
+        fi
       - task: logs
-
-  up:core:
-    desc: Start only Home Assistant + Mosquitto (no dongle needed) and follow their logs
-    deps: [init]
-    cmds:
-      - "{{.COMPOSE}} up -d mosquitto homeassistant"
-      - "{{.COMPOSE}} logs -f --tail=100 mosquitto homeassistant"
 
   down:
     desc: Stop and remove the containers (data is kept)
@@ -51,7 +62,7 @@ tasks:
   check:
     desc: Validate the Home Assistant YAML (Home Assistant must be running)
     cmds:
-      - "{{.COMPOSE}} exec -T homeassistant python -m homeassistant --script check_config -c /config"
+      - ./scripts/check-config.sh
 
   apply:
     desc: Validate the YAML, then restart Home Assistant and Zigbee2MQTT to load it
@@ -83,11 +94,12 @@ tasks:
     prompt: This deletes your Home Assistant account/config and the Zigbee network (devices must be re-paired). Continue?
     cmds:
       - "{{.COMPOSE}} down --remove-orphans"
-      # HA writes its files as root, so delete them from inside a container (no sudo needed).
-      # Only git-ignored files go: the tracked YAML (packages, blueprints, devices) stays.
-      - "{{.COMPOSE}} run --rm --no-deps --entrypoint sh homeassistant -c 'cd /config && find . -mindepth 1 -maxdepth 1 ! -name configuration.yaml ! -name packages ! -name blueprints -exec rm -rf {} +'"
+      # HA writes its files as root: hand them to your user from inside a container
+      # (no sudo needed), so the `git clean` below can delete them.
+      - '{{.COMPOSE}} run --rm --no-deps --entrypoint sh homeassistant -c "chown -R ${PUID:-1000}:${PGID:-1000} /config"'
       # -v also removes the mosquitto-data volume.
       - "{{.COMPOSE}} down -v --remove-orphans"
+      # Deletes only git-ignored files: the tracked YAML (packages, blueprints, devices) stays.
       - git clean -fdX -- homeassistant/config zigbee2mqtt/data
       - echo "Clean. Run 'task up' to start from scratch."
 

@@ -24,8 +24,7 @@ Zigbee bulb ~~radio~~> Sonoff dongle --USB--> Zigbee2MQTT --MQTT--> Mosquitto <-
 You need Docker and [Task](https://taskfile.dev).
 
 ```bash
-task dongle   # plug the dongle in, copy the path into .env as ZIGBEE_DONGLE
-task up       # start everything and follow the logs
+task up       # plug the dongle in first: it is found automatically
 ```
 
 Then create your account at http://localhost:8123, add the **MQTT** integration
@@ -35,6 +34,7 @@ The full walkthrough is in [Setup](docs/setup.md).
 ## Documentation
 
 - [Setup](docs/setup.md): from zero to a bulb you can control
+- [Configuration as code](docs/declarative.md): rooms, devices and automations in YAML
 - [Tour](docs/tour.md): screenshots of the running lab
 - [Commands](docs/commands.md): every `task` shortcut and where the data lives
 - [Troubleshooting](docs/troubleshooting.md): problems hit while building this

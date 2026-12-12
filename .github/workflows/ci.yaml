@@ -22,7 +22,11 @@ jobs:
 
       - name: Private files stay git-ignored
         run: |
-          for f in .env homeassistant/config/secrets.yaml zigbee2mqtt/data/configuration.yaml site/index.html; do
+          for f in .env site/index.html \
+            homeassistant/config/secrets.yaml \
+            homeassistant/config/.storage/auth \
+            homeassistant/config/automations.yaml \
+            zigbee2mqtt/data/configuration.yaml; do
             git check-ignore -q "$f" || { echo "::error::$f is not git-ignored"; exit 1; }
           done
 
@@ -42,7 +46,10 @@ jobs:
       - name: Start the core services
         run: |
           cp .env.example .env
-          mkdir -p homeassistant/config
+          # Same files `task init` creates (Task is not installed on the runner).
+          echo '[]' > homeassistant/config/automations.yaml
+          echo '[]' > homeassistant/config/scenes.yaml
+          echo '{}' > homeassistant/config/scripts.yaml
           docker compose up -d mosquitto homeassistant
 
       - name: MQTT broker passes a message
@@ -60,6 +67,9 @@ jobs:
           done
           echo "::error::Home Assistant did not answer within 5 minutes (last code: $code)"
           exit 1
+
+      - name: Home Assistant configuration is valid
+        run: ./scripts/check-config.sh
 
       - name: Show logs on failure
         if: failure()

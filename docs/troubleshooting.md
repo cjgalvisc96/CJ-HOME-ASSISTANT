@@ -1,11 +1,17 @@
 # Troubleshooting
 
-## `task up` fails with "no such file or directory" for the dongle
+## `task up` says "No Zigbee dongle found"
 
-`.env` still has the placeholder path, or the dongle is unplugged. Run `task dongle`
-and put the path it prints into `.env` as `ZIGBEE_DONGLE`.
+`task up` looks under `/dev/serial/by-id/` for a device whose name looks like a
+Zigbee adapter. Run `task dongle` to see what it finds.
 
-## `task dongle` shows nothing
+If your adapter is listed there under an unusual name, set its full path in `.env`:
+
+```bash
+ZIGBEE_DONGLE=/dev/serial/by-id/usb-...
+```
+
+## No serial device at all
 
 1. Run `lsusb` with and without the dongle. No new line means a USB problem: try
    another port, directly on the PC.
@@ -23,8 +29,8 @@ If that is not enough, `task up` recreates the container. Paired devices are kep
 
 ## Zigbee2MQTT keeps restarting
 
-Read `task logs -- zigbee2mqtt`. Usual causes: a wrong `ZIGBEE_DONGLE` path, or
-dongle firmware the `ember` adapter does not support. Firmware can be updated with
+Read `task logs -- zigbee2mqtt`. Usual causes: the wrong device picked as dongle
+(check `task dongle`), or dongle firmware the `ember` adapter does not support. Firmware can be updated with
 the [Sonoff web flasher](https://dongle.sonoff.tech/sonoff-dongle-flasher/).
 
 ## Home Assistant logs "Failed to force stop scanner"
@@ -49,6 +55,18 @@ To make Bluetooth work instead, add this to the `homeassistant` service:
 
 Harmless. The bulb sometimes reports its color in a format the Home Assistant light
 does not list. Control keeps working.
+
+## `task check` or `task apply` reports errors
+
+The message names the file and line. Common causes are indentation, an automation
+without `triggers` or `actions`, and an entity id that does not exist yet. Fix the
+YAML and run `task check` again; nothing is restarted until it passes.
+
+## A device shows as "unavailable" in Home Assistant
+
+Zigbee2MQTT pings mains-powered devices and marks them offline when they do not
+answer. For a bulb that almost always means it is switched off at the wall or the
+lamp.
 
 ## Forgot the Home Assistant password
 
