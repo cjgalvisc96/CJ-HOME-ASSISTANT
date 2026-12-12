@@ -22,6 +22,7 @@ theme:
 nav:
   - Overview: index.md
   - Setup: setup.md
+  - Configuration as code: declarative.md
   - Tour: tour.md
   - Commands: commands.md
   - Troubleshooting: troubleshooting.md

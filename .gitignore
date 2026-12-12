@@ -1,4 +1,18 @@
 .env
-homeassistant/config/
-zigbee2mqtt/data/
 site/
+backups/
+
+# Home Assistant: everything is runtime state except the files listed here.
+homeassistant/config/*
+!homeassistant/config/configuration.yaml
+!homeassistant/config/packages/
+!homeassistant/config/blueprints/
+homeassistant/config/blueprints/*
+!homeassistant/config/blueprints/automation/
+homeassistant/config/blueprints/automation/*
+!homeassistant/config/blueprints/automation/cj/
+
+# Zigbee2MQTT: configuration.yaml holds the network key and stays private.
+zigbee2mqtt/data/*
+!zigbee2mqtt/data/devices.yaml
+!zigbee2mqtt/data/groups.yaml

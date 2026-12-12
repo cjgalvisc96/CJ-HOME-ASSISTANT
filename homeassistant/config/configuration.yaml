@@ -1,0 +1,35 @@
+# The integrations of Home Assistant's `default_config` bundle, listed one by one
+# so that `bluetooth` can be left out: this lab gives Home Assistant no Bluetooth
+# access, and loading it only fills the logs with errors.
+#
+# After upgrading Home Assistant, compare with the bundle's current list:
+#   docker compose exec homeassistant cat /usr/src/homeassistant/homeassistant/components/default_config/manifest.json
+assist_pipeline:
+cloud:
+conversation:
+dhcp:
+energy:
+file:
+go2rtc:
+history:
+homeassistant_alerts:
+logbook:
+media_source:
+mobile_app:
+my:
+ssdp:
+stream:
+sun:
+usage_prediction:
+usb:
+webhook:
+zeroconf:
+
+# One file per room in packages/ (subfolders allowed, file names must be unique).
+homeassistant:
+  packages: !include_dir_named packages
+
+# UI-created items are saved in these files (git-ignored, created by `task init`).
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

@@ -2,13 +2,14 @@
 #
 #   Zigbee bulb ~~radio~~> Sonoff dongle --USB--> zigbee2mqtt --MQTT--> mosquitto <--MQTT--> homeassistant
 #
-# Settings that change per machine live in .env (see .env.example).
+# Every setting comes from .env (see .env.example): versions, time zone,
+# Zigbee adapter and channel. Nothing needs editing in this file.
 
 services:
   # MQTT broker: the message bus that Zigbee2MQTT and Home Assistant both talk to.
   mosquitto:
     container_name: mosquitto
-    image: eclipse-mosquitto:2
+    image: eclipse-mosquitto:${MOSQUITTO_VERSION:?set MOSQUITTO_VERSION in .env}
     restart: unless-stopped
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
@@ -21,7 +22,7 @@ services:
   # Bridges the Zigbee network (via the USB dongle) to MQTT.
   zigbee2mqtt:
     container_name: zigbee2mqtt
-    image: ghcr.io/koenkk/zigbee2mqtt:latest
+    image: ghcr.io/koenkk/zigbee2mqtt:${Z2M_VERSION:?set Z2M_VERSION in .env}
     restart: unless-stopped
     depends_on:
       - mosquitto
@@ -35,13 +36,17 @@ services:
       - "127.0.0.1:8080:8080" # web UI
     environment:
       TZ: ${TZ:-Europe/Madrid}
+      # These override zigbee2mqtt/data/configuration.yaml, so .env is the one place to edit.
+      ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER: ${ZIGBEE_ADAPTER:-ember}
+      ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL: ${ZIGBEE_CHANNEL:-11}
     devices:
-      # Host path comes from .env; inside the container it is always /dev/ttyACM0.
+      # `task up` finds the host path (or set ZIGBEE_DONGLE in .env); inside the
+      # container it is always /dev/ttyACM0.
       - ${ZIGBEE_DONGLE:-/dev/ttyUSB0}:/dev/ttyACM0
 
   homeassistant:
     container_name: homeassistant
-    image: ghcr.io/home-assistant/home-assistant:stable
+    image: ghcr.io/home-assistant/home-assistant:${HA_VERSION:?set HA_VERSION in .env}
     restart: unless-stopped
     stop_grace_period: 60s
     depends_on:
@@ -52,8 +57,7 @@ services:
     # Host networking lets HA auto-discover devices on your LAN.
     # UI: http://localhost:8123 - it reaches the broker at localhost:1883.
     network_mode: host
-    # Bluetooth is off on purpose: HA has no access to the host's Bluetooth
-    # service. To enable it, see the "Bluetooth" section in the README.
+    # Bluetooth is off on purpose (see "Using Bluetooth" in docs/troubleshooting.md).
     environment:
       TZ: ${TZ:-Europe/Madrid}
 

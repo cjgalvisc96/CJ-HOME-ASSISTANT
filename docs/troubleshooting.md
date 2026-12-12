@@ -1,11 +1,17 @@
 # Troubleshooting
 
-## `task up` fails with "no such file or directory" for the dongle
+## `task up` says "No Zigbee dongle found"
 
-`.env` still has the placeholder path, or the dongle is unplugged. Run `task dongle`
-and put the path it prints into `.env` as `ZIGBEE_DONGLE`.
+`task up` looks under `/dev/serial/by-id/` for a device whose name looks like a
+Zigbee adapter. Run `task dongle` to see what it finds.
 
-## `task dongle` shows nothing
+If your adapter is listed there under an unusual name, set its full path in `.env`:
+
+```bash
+ZIGBEE_DONGLE=/dev/serial/by-id/usb-...
+```
+
+## No serial device at all
 
 1. Run `lsusb` with and without the dongle. No new line means a USB problem: try
    another port, directly on the PC.
@@ -23,17 +29,21 @@ If that is not enough, `task up` recreates the container. Paired devices are kep
 
 ## Zigbee2MQTT keeps restarting
 
-Read `task logs -- zigbee2mqtt`. Usual causes: a wrong `ZIGBEE_DONGLE` path, or
-dongle firmware the `ember` adapter does not support. Firmware can be updated with
+Read `task logs -- zigbee2mqtt`. Usual causes: the wrong device picked as dongle
+(check `task dongle`), or dongle firmware the `ember` adapter does not support. Firmware can be updated with
 the [Sonoff web flasher](https://dongle.sonoff.tech/sonoff-dongle-flasher/).
 
 ## Home Assistant logs "Failed to force stop scanner"
 
-That is the Bluetooth integration, which Home Assistant sets up by itself when it
-sees the PC's adapter. Disable it: Settings > Devices & services > Bluetooth >
-three-dot menu > **Disable**. Deleting it does not help, it gets rediscovered.
+That is the Bluetooth integration failing to reach the PC's adapter. A fresh setup
+does not load it. An install made before that change still has it: Settings >
+Devices & services > Bluetooth > three-dot menu > **Disable**.
 
-To make Bluetooth work instead, add this to the `homeassistant` service:
+## Using Bluetooth
+
+It is off on purpose. To turn it on, add `bluetooth:` to
+`homeassistant/config/configuration.yaml`, and this to the `homeassistant` service
+in `docker-compose.yaml`:
 
 ```yaml
     volumes:
@@ -50,6 +60,30 @@ To make Bluetooth work instead, add this to the `homeassistant` service:
 Harmless. The bulb sometimes reports its color in a format the Home Assistant light
 does not list. Control keeps working.
 
+## `task check` or `task apply` reports errors
+
+The message names the file and line. Common causes are indentation, an automation
+without `triggers` or `actions`, and an entity id that does not exist yet. Fix the
+YAML and run `task check` again; nothing is restarted until it passes.
+
+## A device shows as "unavailable" in Home Assistant
+
+Zigbee2MQTT pings mains-powered devices and marks them offline when they do not
+answer. For a bulb that almost always means it is switched off at the wall or the
+lamp.
+
+## `task up` did not create the account
+
+It only does so on a brand-new setup, and only when `HA_USERNAME` and `HA_PASSWORD`
+are set in `.env`. Run `task onboard` to see what it reports. Creating the account
+in the browser at http://localhost:8123 always works.
+
+## `task pair` times out
+
+The bulb never entered pairing mode. It must show the color sequence and then stay
+solid warm white; if it does not, repeat the 5 power cycles with a steadier rhythm,
+closer to the dongle. A bulb that is already paired only reports "back online".
+
 ## Forgot the Home Assistant password
 
 List the users, set a new password, restart:
@@ -65,12 +99,12 @@ task restart -- homeassistant
 A bulb remembers the network it was paired to. After `task prune` the Zigbee network
 is new, so the bulb ignores it until it is factory-reset.
 
-1. Click **Permit join** in Zigbee2MQTT (it closes by itself after about 4 minutes).
+1. Run `task pair` (it keeps the network open for 4 minutes).
 2. Keep the bulb close to the dongle and switch it off and on 5 times in a row.
 3. Wait for the color sequence followed by solid warm white. No sequence means the
    reset did not register: repeat with a steadier rhythm.
 
-`task logs -- zigbee2mqtt` shows `Device '0x...' joined` when it works.
+`task pair` reports the device when it has joined.
 
 ## A device pairs but shows as "unsupported"
 

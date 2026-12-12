@@ -19,22 +19,28 @@ Zigbee bulb ~~radio~~> Sonoff dongle --USB--> Zigbee2MQTT --MQTT--> Mosquitto <-
 
 **Hardware:** Sonoff Dongle Plus MG24 and a Third Reality Smart Color Bulb ZL4.
 
-## Quick start
+## Setup from scratch
 
-You need Docker and [Task](https://taskfile.dev).
+You need [Docker](https://docs.docker.com/engine/install/) and
+[Task](https://taskfile.dev/installation/).
 
-```bash
-task dongle   # plug the dongle in, copy the path into .env as ZIGBEE_DONGLE
-task up       # start everything and follow the logs
-```
+| #   | Step                                                              | Who       |
+| --- | ----------------------------------------------------------------- | --------- |
+| 1   | `task init`, then set `HA_PASSWORD` in `.env`                     | Manual    |
+| 2   | Plug the dongle in and run `task up`                              | Automatic |
+| 3   | `task pair`, then switch the bulb off and on 5 times              | Manual    |
+| 4   | `task verify`                                                     | Automatic |
 
-Then create your account at http://localhost:8123, add the **MQTT** integration
-(broker `localhost`, port `1883`) and pair the bulb from http://localhost:8080.
-The full walkthrough is in [Setup](docs/setup.md).
+`task up` finds the dongle, starts the three containers, creates your Home Assistant
+account from `.env`, connects it to the broker and loads the rooms, scenes and
+automations declared in YAML. The paired bulb gets its name from
+`zigbee2mqtt/data/devices.yaml` and appears in Home Assistant by itself. Each step
+is explained in [Setup](docs/setup.md).
 
 ## Documentation
 
-- [Setup](docs/setup.md): from zero to a bulb you can control
+- [Setup](docs/setup.md): every step from scratch, automatic and manual
+- [Configuration as code](docs/declarative.md): rooms, devices and automations in YAML
 - [Tour](docs/tour.md): screenshots of the running lab
 - [Commands](docs/commands.md): every `task` shortcut and where the data lives
 - [Troubleshooting](docs/troubleshooting.md): problems hit while building this
