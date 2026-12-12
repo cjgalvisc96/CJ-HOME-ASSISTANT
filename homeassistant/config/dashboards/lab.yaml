@@ -1,5 +1,5 @@
-# The "Lab" dashboard. One section per room, like the packages.
-# Edit, then reload the page in the browser (no restart needed for card changes).
+# The "Lab" dashboard. Edit, then reload the page in the browser (no restart
+# needed for card changes). Recipes: docs/declarative.md.
 title: Lab
 views:
   - title: Home
@@ -8,6 +8,7 @@ views:
     type: sections
     max_columns: 3
     sections:
+      # The room: the light itself, then one button per mood.
       - type: grid
         cards:
           - type: heading
@@ -16,33 +17,107 @@ views:
           - type: tile
             entity: light.living_room_bulb
             name: Bulb
+            grid_options:
+              columns: 12
             features:
               - type: light-brightness
               - type: light-color-temp
+          - type: heading
+            heading: Scenes
+            heading_style: subtitle
+          - type: tile
+            entity: scene.living_room_bright
+            name: Bright
+            icon: mdi:white-balance-sunny
+            hide_state: true
+            vertical: true
+            grid_options:
+              columns: 4
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.living_room_bright
+          - type: tile
+            entity: scene.living_room_reading
+            name: Reading
+            icon: mdi:book-open-variant
+            hide_state: true
+            vertical: true
+            grid_options:
+              columns: 4
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.living_room_reading
           - type: tile
             entity: scene.living_room_relax
             name: Relax
             icon: mdi:weather-sunset
+            hide_state: true
+            vertical: true
+            grid_options:
+              columns: 4
             tap_action:
               action: perform-action
               perform_action: scene.turn_on
               target:
                 entity_id: scene.living_room_relax
           - type: tile
-            entity: automation.living_room_relax_at_sunset
-            name: Relax at sunset
+            entity: scene.living_room_movie
+            name: Movie
+            icon: mdi:movie-open
+            hide_state: true
+            vertical: true
+            grid_options:
+              columns: 4
             tap_action:
-              action: toggle
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.living_room_movie
+          - type: tile
+            entity: scene.living_room_night_light
+            name: Night light
+            icon: mdi:weather-night
+            hide_state: true
+            vertical: true
+            grid_options:
+              columns: 4
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target:
+                entity_id: scene.living_room_night_light
 
+      # Things you start by hand.
       - type: grid
         cards:
           - type: heading
-            heading: House
-            icon: mdi:home-outline
+            heading: Routines
+            icon: mdi:play-circle-outline
+          - type: tile
+            entity: script.wake_up
+            name: Wake up
+            icon: mdi:weather-sunset-up
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: script.wake_up
+          - type: tile
+            entity: script.good_night
+            name: Good night
+            icon: mdi:bed
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: script.good_night
           - type: tile
             entity: script.house_all_on
             name: All on
             icon: mdi:lightbulb-group
+            hide_state: true
             tap_action:
               action: perform-action
               perform_action: script.house_all_on
@@ -50,9 +125,44 @@ views:
             entity: script.house_all_off
             name: All off
             icon: mdi:power
+            hide_state: true
             tap_action:
               action: perform-action
               perform_action: script.house_all_off
+          - type: tile
+            entity: script.blink_bulb
+            name: Blink the bulb
+            icon: mdi:alarm-light
+            hide_state: true
+            tap_action:
+              action: perform-action
+              perform_action: script.blink_bulb
+
+      # Things that run by themselves. The switch pauses an automation.
+      - type: grid
+        cards:
+          - type: heading
+            heading: Automations
+            icon: mdi:robot-outline
+          - type: entities
+            grid_options:
+              columns: 12
+            entities:
+              - entity: automation.wake_up_on_weekdays
+                name: Wake up at 07:00 on weekdays
+              - entity: automation.lights_off_when_it_is_daylight
+                name: Off after sunrise
+              - entity: automation.living_room_relax_at_sunset
+                name: Relax at sunset
+              - entity: automation.wind_down_in_the_evening
+                name: Wind down at 22:30
+              - entity: automation.good_night_at_midnight
+                name: Good night at midnight
+              - entity: automation.right_light_after_the_wall_switch
+                name: Right light after the wall switch
+          - type: tile
+            entity: sensor.sun_next_rising
+            name: Next sunrise
           - type: tile
             entity: sensor.sun_next_setting
             name: Next sunset
@@ -71,3 +181,6 @@ views:
           - type: tile
             entity: update.living_room_bulb
             name: Bulb firmware
+          - type: tile
+            entity: sensor.zigbee2mqtt_bridge_version
+            name: Zigbee2MQTT version
